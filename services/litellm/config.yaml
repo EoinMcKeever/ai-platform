@@ -1,0 +1,20 @@
+model_list:
+  - model_name: local-fast
+    litellm_params:
+      model: ollama_chat/qwen3:4b
+      api_base: http://ollama:11434
+      reasoning_effort: "none"
+      temperature: 0
+
+  - model_name: local-reasoning
+    litellm_params:
+      model: ollama_chat/qwen3:8b
+      api_base: http://ollama:11434
+
+  - model_name: local-instruct
+    litellm_params:
+      model: ollama_chat/qwen2.5:7b-instruct
+      api_base: http://ollama:11434
+
+general_settings:
+  master_key: os.environ/LITELLM_MASTER_KEY
