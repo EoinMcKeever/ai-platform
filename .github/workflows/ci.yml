@@ -1,0 +1,64 @@
+name: AI Platform CI
+
+on:
+  pull_request:
+    branches:
+      - main
+
+  push:
+    branches:
+      - main
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  validate:
+    name: Validate AI infrastructure
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+
+    env:
+      LITELLM_MASTER_KEY: sk-ci-placeholder-only
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+
+      - name: Set up Python
+        uses: actions/setup-python@v7
+        with:
+          python-version: "3.10"
+          cache: pip
+          cache-dependency-path: requirements-dev.lock
+
+      - name: Install dependencies
+        run: |
+          python -m pip install -r requirements-dev.lock
+          python -m pip check
+
+      - name: Validate Python syntax
+        run: python -m compileall -q tests
+
+      - name: Validate provisioning script
+        run: bash -n scripts/provision-models.sh
+
+      - name: Validate CPU Compose configuration
+        run: docker compose config --quiet
+
+      - name: Validate GPU Compose configuration
+        run: |
+          docker compose \
+            -f compose.yaml \
+            -f compose.gpu.yaml \
+            config --quiet
+
+      - name: Validate test discovery
+        run: python -m pytest --collect-only -q
+
+      - name: Check model inventory exists
+        run: test -s config/models.txt
